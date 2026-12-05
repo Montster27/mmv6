@@ -1,8 +1,10 @@
 import type { ResourceKey } from "@/core/resources/resourceKeys";
+import type { EmbeddedGameId } from "@/domain/minigames/embeddedGames";
 
 // ── Mini-game types ──────────────────────────────────────────────────────────
 
-export type MiniGameType = "snake" | "caps" | "memory";
+/** Built-in React games plus embedded (Pillowfort) games from EMBEDDED_GAMES. */
+export type MiniGameType = "snake" | "caps" | "memory" | EmbeddedGameId;
 
 export type MiniGameResult = {
   won: boolean;
@@ -161,7 +163,7 @@ export type StoryletChoice = {
    * Use with `outcomes` array containing `id: "success"` and `id: "failure"`.
    */
   mini_game?: {
-    /** Which game to launch: "snake" | "caps" | "memory" */
+    /** Which game to launch: "snake" | "caps" | "memory" | an EMBEDDED_GAMES id */
     type: MiniGameType;
     /** Optional per-instance overrides (e.g. custom win threshold). */
     config?: Record<string, unknown>;
