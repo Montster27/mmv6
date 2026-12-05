@@ -6,6 +6,12 @@ import type { ResourceKey } from "@/core/resources/resourceKeys";
 import { ResourcePicker } from "../ResourcePicker";
 import { OutcomeBuilder } from "./OutcomeBuilder";
 import { TagEditor } from "../TagEditor";
+import {
+  EMBEDDED_OVERRIDE_KEYS,
+  MINI_GAME_OPTIONS,
+  getEmbeddedGame,
+  isMiniGameType,
+} from "@/domain/minigames/embeddedGames";
 
 interface ChoiceEditorProps {
   choice: StoryletChoice;
@@ -46,6 +52,90 @@ function countSet(...values: unknown[]): number {
 }
 
 // ── Tiny sub-editors for complex nested fields ─────────────────────────────
+
+type MiniGame = NonNullable<StoryletChoice["mini_game"]>;
+type OverrideKey = (typeof EMBEDDED_OVERRIDE_KEYS)[number];
+
+const OVERRIDE_FIELDS: { key: OverrideKey; label: string; range: "target" | "timeLimitSec" | "attempts" }[] = [
+  { key: "target", label: "Target", range: "target" },
+  { key: "timeLimitSec", label: "Time limit (s)", range: "timeLimitSec" },
+  { key: "attempts", label: "Tries", range: "attempts" },
+];
+
+function MiniGameEditor({
+  value,
+  onChange,
+}: {
+  value: StoryletChoice["mini_game"];
+  onChange: (next: MiniGame | undefined) => void;
+}) {
+  const config = value?.config ?? {};
+  const entry = value ? getEmbeddedGame(value.type) : null;
+  const unknownType = value && !isMiniGameType(value.type) ? String(value.type) : null;
+
+  function setType(type: string) {
+    if (!type) return onChange(undefined);
+    if (!isMiniGameType(type)) return;
+    onChange({ type, config });
+  }
+
+  function setOverride(key: OverrideKey, raw: string) {
+    if (!value) return;
+    const next: Record<string, unknown> = { ...config };
+    if (raw === "") delete next[key];
+    else next[key] = Number(raw);
+    onChange({ ...value, config: next });
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs text-slate-600">
+        Mini-game (plays before this choice resolves)
+        <select
+          className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
+          value={value?.type ?? ""}
+          onChange={(e) => setType(e.target.value)}
+        >
+          <option value="">None</option>
+          {unknownType && <option value={unknownType}>Unknown: {unknownType}</option>}
+          {MINI_GAME_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {entry && (
+        <div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {OVERRIDE_FIELDS.map((f) => {
+              const v = config[f.key];
+              const r = entry[f.range];
+              return (
+                <label key={f.key} className="text-xs text-slate-600">
+                  {f.label}
+                  <input
+                    type="number"
+                    min={0}
+                    step={f.key === "target" && entry.targetDecimals > 0 ? 0.1 : 1}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
+                    value={typeof v === "number" ? v : ""}
+                    placeholder={`adaptive ${Math.min(r.easy, r.hard)}–${Math.max(r.easy, r.hard)}`}
+                    onChange={(e) => setOverride(f.key, e.target.value)}
+                  />
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Goal: {entry.metricLabel.toLowerCase()}. Leave a field blank to let adaptive difficulty set it.
+            Rounds never run longer than 120 seconds.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function RelationalEffectsEditor({
   effects,
@@ -349,7 +439,8 @@ export function ChoiceEditor({
     choice.energy_cost,
     choice.requires_resource?.key,
     choice.costs_resource?.key,
-    choice.requires_skill?.skill_id
+    choice.requires_skill?.skill_id,
+    choice.mini_game?.type
   );
 
   const navCount = countSet(
@@ -531,6 +622,11 @@ export function ChoiceEditor({
               amountLabel="Cost"
             />
           </div>
+
+          <MiniGameEditor
+            value={choice.mini_game}
+            onChange={(mini_game) => onChange({ mini_game })}
+          />
         </div>
       </details>
 

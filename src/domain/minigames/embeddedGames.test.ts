@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  BUILT_IN_MINI_GAMES,
   EMBEDDED_GAMES,
+  MINI_GAME_OPTIONS,
+  isMiniGameType,
   MAX_ROUND_SEC,
   getEmbeddedGame,
   isEmbeddedGame,
@@ -76,5 +79,24 @@ describe("registry lookup", () => {
     for (const entry of Object.values(EMBEDDED_GAMES)) {
       expect(entry.path).toMatch(/^\/minigames\/[a-z0-9-]+\/index\.html$/);
     }
+  });
+});
+
+describe("MINI_GAME_OPTIONS", () => {
+  it("lists every built-in and embedded game exactly once", () => {
+    const values = MINI_GAME_OPTIONS.map((o) => o.value);
+    expect(new Set(values).size).toBe(values.length);
+    expect([...values].sort()).toEqual([...BUILT_IN_MINI_GAMES, ...Object.keys(EMBEDDED_GAMES)].sort());
+  });
+
+  it("marks only registry games as embedded", () => {
+    for (const o of MINI_GAME_OPTIONS) expect(o.embedded).toBe(o.value in EMBEDDED_GAMES);
+  });
+
+  it("guards mini-game types", () => {
+    expect(isMiniGameType("memory")).toBe(true);
+    expect(isMiniGameType("neon_beat")).toBe(true);
+    expect(isMiniGameType("pong")).toBe(false);
+    expect(isMiniGameType(3)).toBe(false);
   });
 });

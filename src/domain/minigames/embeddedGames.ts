@@ -82,6 +82,40 @@ export function getEmbeddedGame(type: string): EmbeddedGameEntry | null {
   return isEmbeddedGame(type) ? EMBEDDED_GAMES[type] : null;
 }
 
+/** Built-in React mini-games (src/components/minigames). */
+export const BUILT_IN_MINI_GAMES = ["snake", "caps", "memory"] as const;
+export type BuiltInMiniGameId = (typeof BUILT_IN_MINI_GAMES)[number];
+
+const BUILT_IN_LABELS: Record<BuiltInMiniGameId, string> = {
+  snake: "Arcade snake (classic green)",
+  caps: "Caps",
+  memory: "Memory match",
+};
+
+export type MiniGameOption = {
+  value: BuiltInMiniGameId | EmbeddedGameId;
+  label: string;
+  /** Embedded games accept target / time / tries overrides in `config`. */
+  embedded: boolean;
+};
+
+/** Every mini-game a storylet choice can launch, for authoring tools. */
+export const MINI_GAME_OPTIONS: readonly MiniGameOption[] = [
+  ...BUILT_IN_MINI_GAMES.map((id) => ({ value: id, label: BUILT_IN_LABELS[id], embedded: false })),
+  ...(Object.keys(EMBEDDED_GAMES) as EmbeddedGameId[]).map((id) => ({
+    value: id,
+    label: EMBEDDED_GAMES[id].label,
+    embedded: true,
+  })),
+];
+
+/** Config keys an embedded game reads from `mini_game.config`. */
+export const EMBEDDED_OVERRIDE_KEYS = ["target", "timeLimitSec", "attempts"] as const;
+
+export function isMiniGameType(value: unknown): value is BuiltInMiniGameId | EmbeddedGameId {
+  return typeof value === "string" && MINI_GAME_OPTIONS.some((o) => o.value === value);
+}
+
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
