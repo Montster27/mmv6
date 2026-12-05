@@ -141,3 +141,35 @@ Mini-game data lives on the storylet as an optional field:
 4. **Difficulty must be invisible.** The player should never see a difficulty number or know the system is adjusting.
 5. **Mini-games are rare.** Arc One has 2-3 total. They're seasoning, not the main course.
 6. **The contact's words frame them:** "Mental games that pop up. I don't know how they do it, but they do. Run the game, see what it tells you." — The mini-games should feel slightly uncanny, planted, not fully explained.
+
+---
+
+## Embedded (Pillowfort) Games
+
+Games built in Google Labs **Pillowfort** run inside MMV largely unmodified. Each one is served as a static bundle from `public/minigames/<folder>/` and shown in an iframe by `src/components/minigames/EmbeddedGame.tsx`.
+
+A small bridge script, `public/minigames/_bridge/mmv-bridge.js`, runs inside the frame. It reads the game's `window.game` handle and turns it into MMV's `{ won, score }` result.
+
+**Current embedded games** (registry: `src/domain/minigames/embeddedGames.ts`):
+
+| `mini_game.type` | Game | Win rule |
+|---|---|---|
+| `neon_serpent` | Neon Serpent Grid (vector snake) | Reach the target **score** before time runs out. Crashing uses a try. |
+| `neon_beat` | Neon Beat (aerobics rhythm game) | Finish the routine with at least the target **stars**. Running out of stars mid-routine uses a try. |
+
+**How difficulty maps:** each registry entry has an easy/hard range for `target`, `timeLimitSec` and `attempts`. The shell's adaptive difficulty (0–1) picks a point in that range (`resolveRules`). A storylet can override any of the three in `mini_game.config`, for example `{ "type": "neon_serpent", "config": { "target": 1200 } }`. Rounds are always capped at 120 seconds, and running out of time is always a loss.
+
+**Bridge protocol v1** (`postMessage`, same origin only):
+- frame → parent `mmv:ready` once `window.game` exists. This repeats until init arrives.
+- parent → frame `mmv:init` with `rules: { metric, metricLabel, target, winWhen: 'reach'|'finish', failOn: 'gameover'|<state field>, timeLimitSec, attempts }`.
+- frame → parent `mmv:attempt` each time a try is used.
+- frame → parent `mmv:result { won, score }`, sent exactly once. The bridge then pauses the game.
+
+The bridge shows a small terminal-green chip in the frame: `TARGET SCORE 1650 · 1:28 · TRIES 2`. It is the only MMV UI drawn on top of the game.
+
+### Adding a Pillowfort game
+1. Make the game in Pillowfort using the prompt in `docs/PILLOWFORT-GAME-SPEC.md`, so it exposes the `window.game` handle.
+2. Export the project zip. Copy `index.html`, `dist/`, `assets/` and `LICENSES.txt` to `public/minigames/<folder>/`. Keep `src/` in `vendor/pillowfort/<folder>/` for reference; that folder is excluded from type-checking.
+3. In the copied `index.html`, remove the `gstatic.com/pillowfort/*` script tags and add `<script src="../_bridge/mmv-bridge.js"></script>` after the bundle.
+4. Add an entry to `EMBEDDED_GAMES` with the metric, win/fail modes and easy/hard ranges. Read the game's `getStateSnapshot`/`state` code to choose them.
+5. Run `npx vitest run src/domain/minigames`, then playtest the game in a storylet.

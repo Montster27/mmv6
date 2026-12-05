@@ -6,9 +6,14 @@
  * `walkState.currentNodeId` / `walkState.terminal`.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { PlaythroughHarness } from "./harness";
 import type { DialogueNode } from "@/types/storylets";
+
+// `./client` builds a service-role Supabase client at import time and throws
+// when the keys are absent (as in CI). `navigateTo` never touches the DB, so a
+// stub keeps this test runnable without credentials.
+vi.mock("./client", () => ({ db: {} }));
 
 // `navigateTo` is private and `WalkState` is not exported. Cast through `any`
 // to reach both — the brief explicitly endorses this for tests.
