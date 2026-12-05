@@ -17,7 +17,7 @@ Multiplayer MP-01→08 merged to main (`17db5ee`). Next real task: **Step 8 — 
 | Branch | Status | Gate | Gate owner | Ticket |
 |--------|--------|------|------------|--------|
 | `content-studio-v2-visual` | T-CS-001–006 done + SLOT-GUARANTEE-SPEC committed (`ba4158c`); 272 tests passing | Visual QA in browser → merge to main | PM | T-CS-001–006, T-1778077549001 spike |
-| `feature/embedded-minigames` | Pillowfort games embedded as mini-games (`neon_serpent`, `neon_beat`) via iframe + bridge; registry + tests. Migration `20261205000001` switches Day 1 `go_to_union` to `neon_serpent` — NOT yet applied | Tier 4 browser playtest + Pillowfort terms check → merge to main → then apply `20261205000001` (never before deploy) | PM | PR #31 |
+| `feature/embedded-minigames` | Pillowfort games embedded as mini-games (`neon_serpent`, `neon_beat`) via iframe + bridge; registry + tests. No storylet uses them yet: live content is release-managed (Studio workspaces), so switching Day 1 `go_to_union` to `neon_serpent` must go through Studio, not a migration | Tier 4 browser playtest + Pillowfort terms check → merge to main; then content change via Studio | PM | PR #31 |
 | `worktree/interesting-margulis-809d6f` | Spike doc committed `ff9f4e0` | Merge to main | Code | T-1778077549005 |
 
 *(`clubs-heatmap` merged 2026-06-30 as `17db5ee` (MP-01→08). `feature/newsnet-multiuser` merged 2026-05-28 as `65680ff` and deleted. `feature/period-stance-infrastructure` merged 2026-05-01 as `3f0b420`.)*
