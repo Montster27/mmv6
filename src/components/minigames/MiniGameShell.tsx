@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { MiniGameType, MiniGameResult } from "@/types/storylets";
+import { getEmbeddedGame, isEmbeddedGame } from "@/domain/minigames/embeddedGames";
 
 // ---------------------------------------------------------------------------
 // Lazy-load each game (heavy canvas components — no SSR)
@@ -11,6 +12,7 @@ import type { MiniGameType, MiniGameResult } from "@/types/storylets";
 const SnakeGame = dynamic(() => import("./SnakeGame"), { ssr: false });
 const CapsGame = dynamic(() => import("./CapsGame"), { ssr: false });
 const MemoryCardGame = dynamic(() => import("./MemoryCardGame"), { ssr: false });
+const EmbeddedGame = dynamic(() => import("./EmbeddedGame"), { ssr: false });
 
 // ---------------------------------------------------------------------------
 // Difficulty tracker — session-level adaptive difficulty
@@ -96,11 +98,12 @@ export default function MiniGameShell({
     [gameType, onComplete]
   );
 
-  const gameLabels: Record<MiniGameType, string> = {
+  const builtInLabels: Record<"snake" | "caps" | "memory", string> = {
     snake: "ARCADE — SERPENT",
     caps: "CAPS",
     memory: "MEMORY MATCH",
   };
+  const gameLabel = getEmbeddedGame(gameType)?.label ?? builtInLabels[gameType as keyof typeof builtInLabels];
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -110,7 +113,7 @@ export default function MiniGameShell({
           className="font-mono text-sm tracking-widest"
           style={{ color: "#33ff33" }}
         >
-          {gameLabels[gameType]}
+          {gameLabel}
         </h2>
         {onCancel && !finished && (
           <button
@@ -147,6 +150,14 @@ export default function MiniGameShell({
         )}
         {gameType === "memory" && (
           <MemoryCardGame
+            onComplete={handleComplete}
+            difficulty={difficulty}
+            config={config}
+          />
+        )}
+        {isEmbeddedGame(gameType) && (
+          <EmbeddedGame
+            gameId={gameType}
             onComplete={handleComplete}
             difficulty={difficulty}
             config={config}

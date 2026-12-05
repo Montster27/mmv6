@@ -270,4 +270,40 @@ describe("storyletValidation", () => {
       res.warnings.some((w) => w.path.startsWith("choices") && w.message.includes("Doug"))
     ).toBe(false);
   });
+
+  describe("mini_game", () => {
+    const withGame = (mini_game: unknown) => ({
+      ...valid,
+      choices: [{ id: "a", label: "A", mini_game }, { id: "b", label: "B" }],
+    });
+    const errorPaths = (input: unknown) =>
+      validateStoryletIssues(input).errors.map((e) => e.path);
+
+    it("accepts built-in and embedded games", () => {
+      expect(validateStorylet(withGame({ type: "snake", config: {} })).ok).toBe(true);
+      expect(validateStorylet(withGame({ type: "neon_serpent", config: { target: 1200 } })).ok).toBe(true);
+      expect(validateStorylet(withGame({ type: "neon_beat" })).ok).toBe(true);
+    });
+
+    it("rejects an unknown game type", () => {
+      expect(errorPaths(withGame({ type: "pong" }))).toContain("choices[0].mini_game.type");
+    });
+
+    it("rejects non-positive or non-numeric embedded overrides", () => {
+      const paths = errorPaths(withGame({ type: "neon_serpent", config: { target: "lots", attempts: 0 } }));
+      expect(paths).toContain("choices[0].mini_game.config.target");
+      expect(paths).toContain("choices[0].mini_game.config.attempts");
+    });
+
+    it("rejects a non-object config", () => {
+      expect(errorPaths(withGame({ type: "caps", config: [] }))).toContain("choices[0].mini_game.config");
+    });
+
+    it("keeps a valid mini_game when coercing a row and drops an unknown one", () => {
+      const kept = coerceStoryletRow(withGame({ type: "neon_serpent", config: { target: 900 } }));
+      expect(kept.choices[0].mini_game).toEqual({ type: "neon_serpent", config: { target: 900 } });
+      const dropped = coerceStoryletRow(withGame({ type: "pong" }));
+      expect(dropped.choices[0].mini_game).toBeUndefined();
+    });
+  });
 });
