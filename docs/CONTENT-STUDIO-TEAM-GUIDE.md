@@ -30,6 +30,12 @@ Bind a boolean fact to an existing persistent gameplay flag, with a known false 
 
 Calendar definitions link their actual occurrence scenes and a runtime segment. Studio checks the track, exact track day, segment, active state and fact gate. Conflict scenes cannot enforce an appointment because they bypass segment restrictions when time is tight. The runtime enforces day/segment eligibility; exact clock hours remain planning guidance and receive an explicit warning. These checks verify authored conditions rather than synthesize new effects or a scheduler.
 
+## Mini-games on a choice
+
+Open a choice’s **Costs & Gates** section and pick a **Mini-game** to have it play before the choice resolves. The built-in games are Arcade snake (classic green), Caps and Memory match. The embedded arcade games are Neon Serpent (reach a target score) and Neon Beat (finish the aerobics routine with enough stars). They come from `src/domain/minigames/embeddedGames.ts`; see `docs/MINI_GAME_DESIGN.md`.
+
+Embedded games show three optional fields: **Target**, **Time limit (s)** and **Tries**. Leave them blank and adaptive difficulty picks values from the range shown in each field. Fill one in to fix it for this scene. Rounds never run longer than 120 seconds, and running out of time is a loss. An unknown game type, or an override that isn’t a positive number, is a validation error and blocks review.
+
 ## Rehearse a sequence
 
 In **Review & playtests**, add a **Rehearsal**, set starting resources and time, and add ordered choices, time advances, or state checks. Each step can require or forbid offers and check exact energy/stress values. Advanced editing adds history, flags, trained skills, NPC relationship expectations, practice requests and per-track start days. Apply or discard advanced edits explicitly before saving. Use scene IDs for offer assertions, not ambiguous storylet keys.

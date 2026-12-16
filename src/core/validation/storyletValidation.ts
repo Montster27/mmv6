@@ -6,6 +6,7 @@ import type {
 } from "@/types/storylets";
 import type { Check } from "@/types/checks";
 import type { JsonObject } from "@/types/vectors";
+import { EMBEDDED_OVERRIDE_KEYS, isEmbeddedGame, isMiniGameType } from "@/domain/minigames/embeddedGames";
 
 function isString(value: unknown): value is string {
   return typeof value === "string";
@@ -109,7 +110,44 @@ function coerceChoice(raw: unknown): StoryletChoice | null {
     costs_resource: costsResource,
     requires_flag: isString(obj.requires_flag) ? obj.requires_flag : undefined,
     excludes_flag: isString(obj.excludes_flag) ? obj.excludes_flag : undefined,
+    mini_game: coerceMiniGame(obj.mini_game),
   };
+}
+
+function coerceMiniGame(raw: unknown): StoryletChoice["mini_game"] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  if (!isMiniGameType(obj.type)) return undefined;
+  const config =
+    obj.config && typeof obj.config === "object" && !Array.isArray(obj.config)
+      ? (obj.config as Record<string, unknown>)
+      : undefined;
+  return { type: obj.type, config };
+}
+
+/** Problems with a choice's `mini_game`, as human-readable messages keyed by field. */
+export function miniGameIssues(raw: unknown): { field: string; message: string }[] {
+  if (raw === undefined || raw === null) return [];
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    return [{ field: "mini_game", message: "Mini-game must be an object" }];
+  }
+  const obj = raw as Record<string, unknown>;
+  const issues: { field: string; message: string }[] = [];
+  if (!isMiniGameType(obj.type)) {
+    issues.push({ field: "mini_game.type", message: `Unknown mini-game type: ${String(obj.type)}` });
+  }
+  if (obj.config !== undefined && (typeof obj.config !== "object" || obj.config === null || Array.isArray(obj.config))) {
+    issues.push({ field: "mini_game.config", message: "Mini-game config must be an object" });
+  } else if (obj.config && isString(obj.type) && isEmbeddedGame(obj.type)) {
+    const config = obj.config as Record<string, unknown>;
+    for (const key of EMBEDDED_OVERRIDE_KEYS) {
+      const v = config[key];
+      if (v !== undefined && !(typeof v === "number" && Number.isFinite(v) && v > 0)) {
+        issues.push({ field: `mini_game.config.${key}`, message: `${key} must be a positive number` });
+      }
+    }
+  }
+  return issues;
 }
 
 function coerceOutcomeOption(raw: unknown): StoryletOutcomeOption | null {
@@ -309,6 +347,9 @@ export function validateStoryletIssues(
       }
       if (!isString((choice as any).label) || !(choice as any).label) {
         addIssue(errors, storylet, `choices[${idx}].label`, "Choice missing label");
+      }
+      for (const issue of miniGameIssues((choice as { mini_game?: unknown }).mini_game)) {
+        addIssue(errors, storylet, `choices[${idx}].${issue.field}`, issue.message);
       }
       if (
         (choice as any).outcome &&
